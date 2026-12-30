@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Verity • Document forensics</title>
+    <link rel="icon" href="/static/mark.svg" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <script defer src="/static/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="shell">
+        <a class="brand" href="/"
+          ><img src="/static/mark.svg" alt="" />Verity</a
+        >
+        <nav>
+          <button id="workspace" class="selected">
+            <i data-i="scan-line"></i>Analyzer
+          </button>
+          <button id="methods"><i data-i="book-open"></i>Model guide</button>
+        </nav>
+        <div class="local"><b></b>Processing locally</div>
+      </div>
+    </header>
+    <main class="shell">
+      <section class="actions">
+        <h1>Document analysis</h1>
+        <div class="actionset">
+          <div class="chooser">
+            <button id="choose" class="button" aria-expanded="false">
+              <i data-i="layers"></i>Examples<i data-i="chevron-down"></i>
+            </button>
+            <div id="examples" hidden></div>
+          </div>
+          <button class="button primary" id="upload">
+            <i data-i="upload"></i>Upload file
+          </button>
+        </div>
+      </section>
+      <div id="error" role="alert" hidden></div>
+      <section class="dashboard" id="dashboard" hidden>
+        <article class="card viewer" id="viewer">
+          <div class="filebar">
+            <div id="fileicon"></div>
+            <div class="filename">
+              <strong id="filename"></strong><small id="filedesc"></small>
+            </div>
+            <button
+              id="saveFile"
+              class="icon"
+              title="Download source file"
+              aria-label="Download source file"
+            >
+              <i data-i="download"></i>
+            </button>
+            <button
+              id="expand"
+              class="icon"
+              title="Expand viewer"
+              aria-label="Expand viewer"
+            >
+              <i data-i="expand"></i>
+            </button>
+          </div>
+          <div id="views"></div>
+          <div id="viewExplanation" hidden></div>
+          <div class="stage">
+            <div id="scroll">
+              <div id="paper">
+                <img id="image" alt="Document preview" />
+                <div id="boxes"></div>
+              </div>
+            </div>
+            <div class="zoom">
+              <button id="prev" class="icon" aria-label="Previous page">
+                <i data-i="chevron-left"></i>
+              </button>
+              <span id="page"></span>
+              <button id="next" class="icon" aria-label="Next page">
+                <i data-i="chevron-right"></i>
+              </button>
+              <button id="less" class="icon" aria-label="Zoom out">
+                <i data-i="minus"></i>
+              </button>
+              <button id="ratio" title="Reset zoom">100%</button>
+              <button id="more" class="icon" aria-label="Zoom in">
+                <i data-i="plus"></i>
+              </button>
+              <button
+                id="fit"
+                class="icon"
+                aria-label="Fit to viewer"
+                title="Fit to viewer"
+              >
+                <i data-i="scan"></i>
+              </button>
+            </div>
+          </div>
+        </article>
+        <aside>
+          <section class="card scorecard">
+            <div class="scoretitle">
+              <h2>Authenticity score</h2>
+              <button
+                class="icon"
+                id="scoreinfo"
+                title="How scoring works"
+                aria-label="How scoring works"
+              >
+                <i data-i="info"></i>
+              </button>
+            </div>
+            <div id="summary">
+              <div class="dial">
+                <svg viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="52" />
+                  <circle id="arc" cx="60" cy="60" r="52" pathLength="100" />
+                </svg>
+                <div><strong id="score"></strong><span>out of 100</span></div>
+              </div>
+              <div>
+                <span class="pill" id="verdict"></span>
+                <p id="reason"></p>
+              </div>
+            </div>
+          </section>
+          <section class="card evidence">
+            <div class="ehead">
+              <h2>Evidence</h2>
+              <button id="report">
+                <i data-i="download"></i>Export report
+              </button>
+            </div>
+            <div id="tabs"></div>
+            <div id="list"></div>
+          </section>
+        </aside>
+      </section>
+      <footer>
+        <span><i data-i="lock-keyhole"></i>Files stay on this device</span
+        ><span>Screening score only · Human review required</span>
+      </footer>
+    </main>
+    <dialog id="uploader">
+      <div class="dialoghead">
+        <h2>Analyze a file</h2>
+        <button class="icon close" aria-label="Close">
+          <i data-i="x"></i>
+        </button>
+      </div>
+      <button id="drop">
+        <i data-i="cloud-upload"></i
+        ><strong>Drop a file here or <em>browse</em></strong
+        ><span>PDF, JPEG, PNG or WebP · Up to 15 MB</span>
+      </button>
+      <input
+        id="input"
+        type="file"
+        accept=".jpg,.jpeg,.png,.pdf,.webp"
+        hidden
+      />
+      <p>
+        Analysis runs locally. PDF results cover the selected page and
+        file-level checks.
+      </p>
+    </dialog>
+    <dialog id="guide">
+      <div class="dialoghead">
+        <h2>Model guide</h2>
+        <button class="icon close" aria-label="Close">
+          <i data-i="x"></i>
+        </button>
+      </div>
+      <div class="guidebody">
+        <p>
+          Each result combines measurements, learned patterns and signature
+          checks. Expand any evidence row to see its method and contribution.
+        </p>
+        <details class="fileMethods">
+          <summary>
+            Methods for the current file <i data-i="chevron-down"></i>
+          </summary>
+          <div id="guideMethods"></div>
+        </details>
+        <h3>01 &nbsp; Read the file</h3>
+        <p>
+          SHA-256 identifies the exact bytes for later comparison. PyMuPDF
+          renders the selected page and reads text, fonts, drawing order, layers
+          and revision count. Six position-aware labels compare its layout to
+          the sample invoice.
+        </p>
+        <h3>02 &nbsp; Compare text and pixels</h3>
+        <p>
+          RapidOCR runs PP-OCRv3 on the rendered page. A numeric text run
+          covered by a later drawing and replaced in the same area is flagged.
+          OCR checks which value remains visible. Invisible text alone can be a
+          legitimate search layer.
+        </p>
+        <h3>03 &nbsp; Locate possible image edits</h3>
+        <p>
+          A 48-tree random forest classifies 32 × 32 tiles as background, splice
+          or inpainting using ten features including noise, brightness, edges
+          and JPEG error. Four connected tiles above 0.65 are needed. Decoded
+          barcode tiles, large regions and pages outside the scan profile are
+          excluded.
+        </p>
+        <p>
+          A second model uses logistic regression to identify repeated JPEG
+          compression from 70 frequency features. Resaving a scan is common, so
+          it has no effect on the score.
+        </p>
+        <div id="metrics"></div>
+        <p>
+          ORB matches repeated features that move together. The heatmap combines
+          these areas with tile signals and covered PDF text. The mask shows
+          candidate regions. ELA magnifies quality-90 JPEG differences, and
+          Noise shows the high-frequency residual. Both can light up ordinary
+          edges.
+        </p>
+        <h3>04 &nbsp; Check the source</h3>
+        <p>
+          pyHanko checks PDF signature integrity and coverage against a local
+          demo trust store. ZXing reads barcodes. Ed25519 verifies demo QR
+          fields against OCR. For supported 2D-Doc barcodes, py2ddoc checks the
+          payload signature against an offline list. The list can be incomplete
+          or out of date. Passport TD3 check digits test transcription
+          consistency.
+        </p>
+        <p>
+          The C2PA SDK reads embedded Content Credentials offline. XMP
+          declarations, visible keywords and our own invisible test marker are
+          separate clues. The optional CapCheck ViT-B/16 screens whole images
+          for synthetic content. It cannot attribute a local edit to AI.
+        </p>
+        <h3 id="scoring">05 &nbsp; Interpret the score</h3>
+        <p>
+          Start at 75. Add the signed evidence points shown on each row, then
+          clamp the result to 0–100. Below 40 means high risk, 40–69 needs
+          review, 70–100 stays unverified unless a trusted signature covers the
+          file. Missing credentials and the AI classifier carry zero points.
+          Checks may be correlated. This heuristic has no probability
+          interpretation.
+        </p>
+        <p>
+          For multi-page PDFs, switch pages in the viewer. Each page is scored
+          separately with shared file-level evidence. Confirm suspicious values
+          with the issuer before acting.
+        </p>
+      </div>
+    </dialog>
+    <div id="busy" role="status">
+      <div class="spinner"></div>
+      <strong>Analyzing document…</strong
+      ><span>Checking structure, pixels and provenance</span>
+    </div>
+    <div id="drag" hidden>Drop to analyze</div>
+  </body>
+</html>

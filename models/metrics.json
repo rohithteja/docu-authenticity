@@ -1,0 +1,42 @@
+{
+  "train_docs": 100,
+  "test_docs": 30,
+  "test_tiles": 9600,
+  "classes": [
+    "background",
+    "splice",
+    "inpaint"
+  ],
+  "auroc": 0.992642880309216,
+  "average_precision": 0.9599377047532711,
+  "prevalence": 0.0890625,
+  "confusion": [
+    [
+      8724,
+      13,
+      8
+    ],
+    [
+      100,
+      278,
+      26
+    ],
+    [
+      56,
+      5,
+      390
+    ]
+  ],
+  "importance": {
+    "residual": 0.15460285358568762,
+    "relative residual": 0.1915803306276058,
+    "local residual contrast": 0.08525079307950882,
+    "ELA": 0.02679460394772143,
+    "ELA ratio": 0.229414185652858,
+    "intensity spread": 0.10104309945824956,
+    "edge density": 0.028553945512450118,
+    "JPEG grid": 0.010981831771708755,
+    "relative brightness": 0.10240657938224117,
+    "local ELA contrast": 0.06937177698196871
+  }
+}

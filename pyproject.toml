@@ -1,0 +1,34 @@
+[project]
+name = "docu-authenticity"
+version = "0.2.0"
+description = "Verity local image and PDF forensics workbench"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "asn1crypto==1.5.1",
+  "c2pa-python==0.39.2",
+  "cryptography==51.0.1",
+  "defusedxml==0.7.1",
+  "flask==3.1.3",
+  "numpy==2.6.0",
+  "onnxruntime==1.32.0",
+  "opencv-python==5.1.0.95",
+  "pillow==13.0.0",
+  "py2ddoc>=0.1.4",
+  "pyhanko==0.38.2",
+  "pyhanko-certvalidator==0.33.2",
+  "pymupdf==2.3",
+  "rapidocr-onnxruntime==1.2.3",
+  "zxing-cpp==3.2.3",
+]
+
+[dependency-groups]
+train = ["scikit-learn==1.10.0"]
+fixtures = ["qrcode==8.3.1"]
+lint = ["ruff==0.17.8"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
