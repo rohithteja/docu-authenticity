@@ -6,3 +6,4 @@ models/*.onnx
 *.log
 .ruff_cache/
 dist/
+.vercel/

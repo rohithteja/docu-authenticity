@@ -1,18 +1,34 @@
 import json
+import os
 from functools import lru_cache
 from pathlib import Path
 from threading import Lock
 
 import pymupdf
-from flask import Flask, request, send_from_directory
+from flask import Flask, render_template, request, send_from_directory
 from PIL import Image, UnidentifiedImageError
 
 from analysis import InputError, analyze
 from jpeg_model import weights
 from vision import MODELS
 
-app = Flask(__name__, static_folder="static")
-app.config.update(MAX_CONTENT_LENGTH=15 * 1024 * 1024, TRUSTED_HOSTS=["127.0.0.1", "localhost"])
+app = Flask(__name__, static_folder="public/static", static_url_path="/static")
+
+
+def configure(hosted):
+    # Vercel handles domain routing. Restrict the standalone demo to local requests.
+    app.config.update(
+        HOSTED=hosted,
+        MAX_CONTENT_LENGTH=(4 if hosted else 15) * 1024 * 1024,
+        TRUSTED_HOSTS=None if hosted else ["127.0.0.1", "localhost"],
+    )
+
+
+configure(
+    os.getenv("VERCEL") == "1"
+    or bool(os.getenv("VERCEL_URL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
+)
+
 SAMPLES = Path(__file__).parent / "samples"
 EXAMPLES = [
     "invoice-revised.pdf",
@@ -40,7 +56,11 @@ def headers(response):
 
 @app.get("/")
 def home():
-    return app.send_static_file("index.html")
+    return render_template(
+        "index.html",
+        hosted=app.config["HOSTED"],
+        limit_mb=app.config["MAX_CONTENT_LENGTH"] // (1024 * 1024),
+    )
 
 
 @app.get("/api/metrics")
@@ -49,8 +69,8 @@ def metrics():
 
 
 @lru_cache(maxsize=7)
-def example(name):
-    return analyze((SAMPLES / name).read_bytes())
+def example(name, hosted=False):
+    return analyze((SAMPLES / name).read_bytes(), hosted=hosted)
 
 
 @app.get("/api/example/<name>")
@@ -58,7 +78,7 @@ def demo(name):
     if name not in EXAMPLES:
         return {"error": "Unknown example."}, 404
     with lock:
-        return example(name)
+        return example(name, app.config["HOSTED"])
 
 
 @app.get("/samples/<name>")
@@ -70,7 +90,8 @@ def sample(name):
 
 @app.errorhandler(413)
 def large(_):
-    return {"error": "The file exceeds the 15 MB limit."}, 413
+    limit = app.config["MAX_CONTENT_LENGTH"] // (1024 * 1024)
+    return {"error": f"The file exceeds the {limit} MB limit."}, 413
 
 
 @app.post("/api/analyze")
@@ -82,7 +103,7 @@ def upload():
         return {"error": "Choose a non-empty image or PDF."}, 400
     try:
         with lock:
-            return analyze(raw, request.args.get("page", 0, type=int))
+            return analyze(raw, request.args.get("page", 0, type=int), hosted=app.config["HOSTED"])
     except InputError as e:
         return {"error": str(e)}, 422
     except (

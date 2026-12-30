@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="/static/style.css" />
     <script defer src="/static/app.js"></script>
   </head>
-  <body>
+  <body data-limit-mb="{{ limit_mb }}">
     <header>
       <div class="shell">
         <a class="brand" href="/"
@@ -20,7 +20,7 @@
           </button>
           <button id="methods"><i data-i="book-open"></i>Model guide</button>
         </nav>
-        <div class="local"><b></b>Processing locally</div>
+        <div class="local"><b></b>{{ "Hosted demo" if hosted else "Processing locally" }}</div>
       </div>
     </header>
     <main class="shell">
@@ -138,7 +138,7 @@
         </aside>
       </section>
       <footer>
-        <span><i data-i="lock-keyhole"></i>Files stay on this device</span
+        <span><i data-i="lock-keyhole"></i>{{ "Files are sent to the server for analysis" if hosted else "Files stay on this device" }}</span
         ><span>Screening score only · Human review required</span>
       </footer>
     </main>
@@ -152,7 +152,7 @@
       <button id="drop">
         <i data-i="cloud-upload"></i
         ><strong>Drop a file here or <em>browse</em></strong
-        ><span>PDF, JPEG, PNG or WebP · Up to 15 MB</span>
+        ><span>PDF, JPEG, PNG or WebP · Up to {{ limit_mb }} MB</span>
       </button>
       <input
         id="input"
@@ -161,7 +161,7 @@
         hidden
       />
       <p>
-        Analysis runs locally. PDF results cover the selected page and
+        {% if hosted %}Uploads are processed on the server. Use sample files and avoid sensitive documents.{% else %}Analysis runs locally.{% endif %} PDF results cover the selected page and
         file-level checks.
       </p>
     </dialog>

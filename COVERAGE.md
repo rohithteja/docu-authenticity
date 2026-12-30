@@ -26,7 +26,7 @@ The analyzer selects checks by file type and page content. Open **Evidence → M
 | 13. Text layer versus rendering | PP-OCRv3 reads pixels, PyMuPDF extracts tokens and invisible runs | **Revised invoice → Rendered text comparison**. OCR error and legitimate search layers can cause disagreement. |
 | 14. Document tampering | PDF paint order, rendered OCR and signed-field checks | **Revised invoice** reveals the old and new totals. Scope is numeric overlays with an intervening covering drawing. |
 | 15. Font and layout inconsistencies | Compare fonts and bounding boxes at overlapping numeric runs | **Font inconsistency** shows the typeface change. General typography anomalies are outside this rule. |
-| 16. Template similarity | Six normalized invoice anchors, or [cosine similarity](static/app.js) between two page density grids | **File details → Use this page**. Compare any two inputs. Similar page geometry can coexist with contradictory totals. |
+| 16. Template similarity | Six normalized invoice anchors, or [cosine similarity](public/static/app.js) between two page density grids | **File details → Use this page**. Compare any two inputs. Similar page geometry can coexist with contradictory totals. |
 
 ## Authenticity and provenance
 

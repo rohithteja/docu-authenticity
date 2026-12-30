@@ -494,8 +494,8 @@ async function load(file, index = 0) {
   $("busy").hidden = false;
   $("error").hidden = true;
   try {
-    if (file.size > 15 * 1024 * 1024)
-      throw Error("Choose a file smaller than 15 MB.");
+    const limit=Number(document.body.dataset.limitMb);
+    if(file.size>limit*1024*1024)throw Error("Choose a file up to "+limit+" MB.");
     const res =
       file instanceof File
         ? await fetch("/api/analyze?page=" + index, {
@@ -504,8 +504,9 @@ async function load(file, index = 0) {
             body: file,
           })
         : await fetch("/api/example/" + file);
+    if(res.status===413)throw Error("Upload too large. Choose a file up to "+limit+" MB.");
     if (!res.headers.get("content-type")?.includes("application/json"))
-      throw Error("Analysis unavailable. Check the local server.");
+      throw Error("Analysis unavailable. Check the server and try again.");
     const result = await res.json();
     if (!res.ok) throw Error(result.error || "Analysis failed.");
     source = file;

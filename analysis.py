@@ -32,12 +32,38 @@ def ocr_engine():
     return RapidOCR()
 
 
-def encode(a, lossless=False):
+def encode(a, lossless=False, quality=95):
     ext = ".png" if lossless else ".jpg"
-    data = cv2.imencode(ext, a)[1]
+    data = cv2.imencode(ext, a, [] if lossless else [cv2.IMWRITE_JPEG_QUALITY, quality])[1]
     return ("data:image/png;base64," if lossless else "data:image/jpeg;base64,") + base64.b64encode(
         data
     ).decode()
+
+
+def preview_views(images, hosted):
+    """Fit the five base64 previews in a buffered response without rescaling inference."""
+    # Leave space for metadata, evidence and JSON framing under Vercel's 4.5 MB limit.
+    budget = 3_900_000
+    max_side = max(images["Original"].shape[:2])
+    for limit, quality in [(max_side, 95), (1200, 83), (900, 76), (640, 70)]:
+        views = {}
+        scale = min(1, limit / max_side)
+        for key, image in images.items():
+            mask = key == "Mask"
+            if scale < 1:
+                image = cv2.resize(
+                    image,
+                    None,
+                    fx=scale,
+                    fy=scale,
+                    interpolation=cv2.INTER_NEAREST if mask else cv2.INTER_AREA,
+                )
+            views[key] = encode(image, lossless=mask, quality=quality)
+            if hosted and sum(map(len, views.values())) > budget:
+                break
+        else:
+            return views
+    raise InputError("The previews are too large. Try a smaller image.")
 
 
 def inspect_pdf(raw, page_no, add, meta):
@@ -248,7 +274,7 @@ def inspect_image(raw, meta):
         return np.array(back), mime, description, marked, resized, table, sd_marker
 
 
-def analyze(raw, page_no=0):
+def analyze(raw, page_no=0, *, hosted=False):
     findings, meta = [], {}
 
     def add(title, detail, method, points=0, group="Structure", status="Ran"):
@@ -423,6 +449,8 @@ def analyze(raw, page_no=0):
             info = (
                 f"Synthetic class output {ai:.1%}. Trained on CIFAKE, unreliable for text and scans. Excluded from the score."
                 if ai is not None
+                else "Optional classifier available in the local edition."
+                if hosted
                 else "Optional weights missing. Run uv run --locked fetch_model.py."
             )
         except Exception as exc:  # noqa: BLE001 - optional model
@@ -577,13 +605,16 @@ def analyze(raw, page_no=0):
     colors = cv2.applyColorMap(shade, cv2.COLORMAP_TURBO)
     alpha = (0.12 + 0.66 * shade.astype("float32") / 255)[:, :, None]
     overlay = (bgr * (1 - alpha) + colors * alpha).astype("uint8")
-    views = {
-        "Original": encode(bgr),
-        "Heatmap": encode(overlay),
-        "Mask": encode(mask, True),
-        "ELA": encode(np.clip(ela * 15, 0, 255).astype("uint8")),
-        "Noise": encode(np.clip(noise * 12, 0, 255).astype("uint8")),
-    }
+    views = preview_views(
+        {
+            "Original": bgr,
+            "Heatmap": overlay,
+            "Mask": mask,
+            "ELA": np.clip(ela * 15, 0, 255).astype("uint8"),
+            "Noise": np.clip(noise * 12, 0, 255).astype("uint8"),
+        },
+        hosted,
+    )
     # This coarse ink map is only for comparing layout, not a reconstruction of text.
     layout = cv2.resize((gray < 190).astype("float32"), (16, 20), interpolation=cv2.INTER_AREA)
     return {

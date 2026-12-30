@@ -1,6 +1,6 @@
 # Verity · Document authenticity screening
 
-Upload a PDF, JPEG, PNG or WebP to inspect a page, locate possible edits and see each contribution to a 0–100 screening score. The app runs on the local CPU. The model guide is built into the dashboard.
+Upload a PDF, JPEG, PNG or WebP to inspect a page, locate possible edits and see each contribution to a 0–100 screening score. The app runs on a CPU, either locally or in a hosted Flask function. The model guide is built into the dashboard.
 
 **Quick demo** — Open **Examples → Signed original**, then **Revised invoice**. The first file scores 95. In the revision the visible total increases from EUR 4,860 to EUR 9,860. The signature still validates on the earlier bytes. The revised file scores 15. Expand the evidence and open **File details** to inspect the revision history.
 
@@ -26,6 +26,25 @@ uv run --locked fetch_model.py
 
 The optional model is excluded from Git. Without it, the image classifier appears as unavailable. All other checks and the score work as usual.
 
+## Deploy on Vercel
+
+Use the repository root containing [app.py](app.py), [pyproject.toml](pyproject.toml), [uv.lock](uv.lock) and [vercel.json](vercel.json). Select **Flask** and leave the install command, build command and output directory at their defaults. Keep Vercel system environment variables enabled. If retrying an earlier failed deployment, use the new commit and redeploy without the old build cache. Do not install the optional ONNX classifier or training groups during deployment.
+
+The [Flask deployment](https://vercel.com/docs/frameworks/backend/flask) serves assets from `public/static/`. Flask renders the homepage from `templates/` and handles the API. Hosted requests use a **4 MiB** upload cap to stay below the [default Vercel payload limit](https://vercel.com/docs/functions/limitations). Oversized preview sets are reduced after inference. The local cap remains 15 MiB. The hosted version sends documents to the server. Use the fictional samples or non-sensitive files and restrict access before sharing.
+
+### Check the function size
+
+```bash
+uv run --locked scripts/check_bundle.py
+```
+
+This command downloads the locked Python 3.13 Linux x86-64 wheels into a temporary directory, measures uncompressed bytes and checks a 475 MiB project budget. The [standard Vercel Python function limit](https://vercel.com/docs/functions/runtimes/python) is 500 MB. The measured dependency footprint fell from 652.36 MiB to 447.01 MiB. Including app files and assets gives an estimated 449.94 MiB before platform overhead. Check the actual build log when deploying.
+
+- Headless OpenCV provides the `cv2` API used here. The uv exclusion prevents RapidOCR from also installing the desktop OpenCV distribution. Keep the lockfile and use uv.
+- PyMuPDF Lite provides PDF rendering and inspection without the separate layout and LLM packages.
+- The CPU ONNX runtime runs the bundled OCR models. The optional 87 MB CapCheck weights stay local. The random forest and JPEG classifier remain available on Vercel.
+- The hosted demo has the same scoring policy as the local app. The optional image classifier never contributes points.
+
 ## Try the seven cases
 
 All files use the same analysis code as uploads. The server caches built-in examples only. Results below were measured locally. OCR and keypoint matching can vary between platforms.
@@ -48,10 +67,10 @@ Use the download icon to save any example and upload it again under a different 
 
 ## How a request moves through the system
 
-1. [Flask](app.py) limits the body to 15 MiB and processes one request at a time under a lock. Uploaded files remain in memory. The UI resends the file when switching pages.
+1. [Flask](app.py) limits the body to 15 MiB locally or 4 MiB on Vercel and processes one request at a time under a lock. Uploaded files remain in memory. The UI resends the file when switching pages.
 2. [The analysis pipeline](analysis.py) inspects the actual bytes, renders one PDF page or decodes a still image, compares OCR with PDF text, then selects the applicable tests. A page score includes file-wide signature checks. It does not summarize unviewed pages.
 3. [Vision routines](vision.py) compute features and candidate areas. [Provenance routines](provenance.py) validate available credentials, payloads and check digits.
-4. [The browser](static/app.js) presents the combined evidence and the score. The heatmap uses softened candidate strengths. The binary mask uses unsmoothed candidate areas. The original preview shows their bounding boxes.
+4. [The browser](public/static/app.js) presents the combined evidence and the score. The heatmap uses softened candidate strengths. The binary mask uses unsmoothed candidate areas. The original preview shows their bounding boxes.
 
 | Method | Input and job | Limits |
 |---|---|---|
@@ -119,7 +138,7 @@ curl -H 'Content-Type: application/octet-stream' --data-binary @samples/invoice-
   'http://127.0.0.1:5055/api/analyze?page=0' > /tmp/verity-result.json
 ```
 
-The query parameter is zero-based. API responses include five data URLs for local display. JPEG, PNG and WebP uploads have a 20 MP limit and are downscaled to a maximum side of 1,600 for inference. Use ordinary, trusted demonstration files. This is a local development server with native parsers. Before exposing it to untrusted input, isolate parsing in workers, enforce CPU and memory budgets, implement access controls, define retention and review policies, and deploy a managed trust store.
+The query parameter is zero-based. API responses include five data URLs for local display. JPEG, PNG and WebP uploads have a 20 MP limit and are downscaled to a maximum side of 1,600 for inference. Use ordinary, trusted demonstration files. This prototype uses native parsers. Local startup uses the Flask development server. Before exposing it to untrusted input, isolate parsing in workers, enforce CPU and memory budgets, implement access controls, define retention and review policies, and deploy a managed trust store.
 
 ## References and asset credits
 
@@ -128,4 +147,4 @@ The query parameter is zero-based. API responses include five data URLs for loca
 - [C2PA SDK configuration](https://opensource.contentauthenticity.org/docs/tasks/settings/) documents offline manifest settings.
 - [France Titres technical specification](https://pub.ants.gouv.fr/2D-DOC/DOCUMENTATION/04_Specifications_Techniques/V1/V3.3.9/FranceTitres_DCAT_2D-DOC_V1_04_Specifications_Techniques.pdf) describes the 2D-Doc format.
 - [ICAO Doc 9303](https://www.icao.int/Security/FAL/TRIP/PublishingImages/Pages/Publications/Doc%209303%20Machine%20Readable%20Travel%20Documents%20%20%28Unedited%208th%20Edition%29.pdf) describes travel document check digits.
-- [Inter license](static/inter-LICENSE.txt) and [Lucide license](static/lucide-LICENSE.txt) cover the bundled interface assets.
+- [Inter license](public/static/inter-LICENSE.txt) and [Lucide license](public/static/lucide-LICENSE.txt) cover the bundled interface assets.

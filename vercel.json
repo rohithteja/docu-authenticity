@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "flask",
+  "functions": {
+    "app.py": {
+      "excludeFiles": "{tests/**,scripts/**,public/**,dist/**,models/*.onnx,train*.py,examples.py,demo_credentials.py,*.md,*.command}"
+    }
+  }
+}
