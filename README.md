@@ -1,5 +1,7 @@
 # Verity · Document authenticity screening
 
+Check demo here: https://docu-authenticity.vercel.app/
+
 Upload a PDF, JPEG, PNG or WebP to inspect a page, locate possible edits and see each contribution to a 0–100 screening score. The app runs on a CPU, either locally or in a hosted Flask function. The model guide is built into the dashboard.
 
 **Quick demo** — Open **Examples → Signed original**, then **Revised invoice**. The first file scores 95. In the revision the visible total increases from EUR 4,860 to EUR 9,860. The signature still validates on the earlier bytes. The revised file scores 15. Expand the evidence and open **File details** to inspect the revision history.
